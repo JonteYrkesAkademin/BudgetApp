@@ -1,0 +1,502 @@
+﻿<Window x:Class="BudgetApp.MVVM.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:BudgetApp.MVVM.ViewModels"
+        xmlns:conv="clr-namespace:BudgetApp.Core"
+        
+        Title="Budget Planner" Height="600" Width="1000" MinWidth="1000">
+
+    <Window.Resources>
+        <conv:EnumToSwedishConverter x:Key="EnumToSwedishConverter"/>
+        <conv:IntToMonthNameSvConverter x:Key="IntToMonthNameSvConverter"/>
+        <conv:IntToVisibilityConverter x:Key="IntToVisibilityConverter"/>
+        <DataTemplate DataType="{x:Type vm:CategoryInputViewModel}">
+            <StackPanel Margin="10" HorizontalAlignment="Stretch">
+                <TextBlock Text="{Binding CategoryName}" FontWeight="Bold" FontSize="14" Margin="0,0,0,8"/>
+
+                <Grid Margin="0,0,0,8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/> <!-- 0: Beskrivning -->
+                        <RowDefinition Height="Auto"/> <!-- 1: Salary mode (om lön)-->
+                        <RowDefinition Height="Auto"/> <!-- 2: Amount / salary inputs -->
+                        <RowDefinition Height="Auto"/> <!-- 3: Recurrence -->
+                        <RowDefinition Height="Auto"/> <!-- 4: Datum (om enskild) -->
+                        <RowDefinition Height="Auto"/> <!-- 5: Startdatum -->
+                        <RowDefinition Height="Auto"/> <!-- 6: Slutvillkor -->
+                        <RowDefinition Height="Auto"/> <!-- 7: Slutår/Slutmånad -->
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Beskrivning -->
+                    <TextBlock Grid.Row="0" Grid.Column="0" Margin="0,0,0,10" Text="Beskrivning:" VerticalAlignment="Center"/>
+                    <TextBox   Grid.Row="0" Grid.Column="1" Margin="5,0,0,6"
+           HorizontalAlignment="Left" Width="150"
+           Text="{Binding Input.Description, UpdateSourceTrigger=PropertyChanged}"/>
+
+                    <!-- Salary mode selector (visible only for "Lön") -->
+                    <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,0,0,6">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding CategoryName}" Value="Lön">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+
+                        <TextBlock Text="Använd:" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <ComboBox ItemsSource="{Binding SalaryModes}"
+                                  SelectedItem="{Binding Input.SalaryMode}"
+                                  Width="160"
+                                  DisplayMemberPath=".">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Converter={StaticResource EnumToSwedishConverter}}"/>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+
+                    <!-- amount / annual / hourly input row -->
+                    <Grid Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <TextBlock Grid.Column="0" VerticalAlignment="Center" Margin="0,0,8,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Text" Value="Belopp:"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Input.SalaryMode}" Value="AnnualSalary">
+                                            <Setter Property="Text" Value="Årslön:"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Input.SalaryMode}" Value="AnnualHours">
+                                            <Setter Property="Text" Value="Timlön:"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+
+                        <!-- Amount (visible only when SalaryMode == Amount) -->
+                        <TextBox Grid.Column="1" Width="120" Margin="0,0,8,0"
+                                 Text="{Binding Input.Amount, UpdateSourceTrigger=PropertyChanged}">
+                            <TextBox.Style>
+                                <Style TargetType="TextBox">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Input.SalaryMode}" Value="Amount">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBox.Style>
+                        </TextBox>
+
+                        <!-- AnnualIncome (visible only when SalaryMode == AnnualSalary) -->
+                        <TextBox Grid.Column="1" Width="120" Margin="0,0,8,0"
+                                 Text="{Binding Input.AnnualIncome, UpdateSourceTrigger=PropertyChanged}">
+                            <TextBox.Style>
+                                <Style TargetType="TextBox">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Input.SalaryMode}" Value="AnnualSalary">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBox.Style>
+                        </TextBox>
+
+                        <!-- HourlyWage (visible only when SalaryMode == AnnualHours) -->
+                        <TextBox Grid.Column="1" Width="120" Margin="0,0,8,0"
+                                 Text="{Binding Input.HourlyWage, UpdateSourceTrigger=PropertyChanged}">
+                            <TextBox.Style>
+                                <Style TargetType="TextBox">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Input.SalaryMode}" Value="AnnualHours">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBox.Style>
+                        </TextBox>
+
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Input.SalaryMode}" Value="AnnualHours">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <TextBlock Text="Timmar:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBox Width="80" Text="{Binding Input.AnnualHours, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- RECURRENCE: hide if SalaryMode != Amount(Always monthly in Yearly salery) -->
+                    <StackPanel Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Visible"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Input.SalaryMode}" Value="AnnualSalary">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Input.SalaryMode}" Value="AnnualHours">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+
+                        <TextBlock Text="Återkomst:" VerticalAlignment="Center" Margin="0,0,8,6"/>
+                        <ComboBox ItemsSource="{Binding RecurrenceOptions}"
+                                  SelectedItem="{Binding Input.Recurrence}"
+                                  Width="90"
+                                  Margin="0,0,0,6">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Converter={StaticResource EnumToSwedishConverter}}"/>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+
+                    <!-- Datum för OneTime -->
+                    <StackPanel Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal">
+                        <TextBlock Text="Datum:" VerticalAlignment="Center" Margin="0,0,8,10"/>
+                        <DatePicker SelectedDate="{Binding Input.Date}" Margin="0,0,0,6" Language="sv-SE"/>
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Input.Recurrence}" Value="OneTime">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                    </StackPanel>
+
+                    <!-- StartDate for Monthly/Yearly -->
+                    <StackPanel Grid.Row="5" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal">
+                        <TextBlock Text="Startdatum:" VerticalAlignment="Center" Margin="0,0,8,10"/>
+                        <DatePicker SelectedDate="{Binding Input.StartDate}" Margin="0,0,0,6" Language="sv-SE"/>
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Input.Recurrence}" Value="Monthly">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Input.Recurrence}" Value="Yearly">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                    </StackPanel>
+
+                    <!-- EndDate for Monthly/Yearly -->
+                    <StackPanel Grid.Row="6" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal">
+                        <TextBlock Text="Slutdatum:" VerticalAlignment="Center" Margin="0,0,8,8"/>
+                        <ComboBox Margin="0,0,0,6" ItemsSource="{Binding DataContext.EndOptions, RelativeSource={RelativeSource AncestorType=Window}}"
+          SelectedItem="{Binding Input.EndOption}"
+          Width="140">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Converter={StaticResource EnumToSwedishConverter}}"/>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Input.Recurrence}" Value="Monthly">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Input.Recurrence}" Value="Yearly">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                    </StackPanel>
+
+                    <!-- Slutdatum (År/Månad): visas när EndOption = EndDate -->
+                    <StackPanel Grid.Row="7" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal">
+                        <TextBlock Text="Slutår:" VerticalAlignment="Center" Margin="0,0,8,8"/>
+                        <ComboBox ItemsSource="{Binding DataContext.YearOptions, RelativeSource={RelativeSource AncestorType=Window}}"
+                          SelectedItem="{Binding Input.EndYear}"
+                          Width="100"/>
+
+                        <TextBlock Text="Slutmånad:" VerticalAlignment="Center" Margin="16,0,8,8"/>
+                        <ComboBox ItemsSource="{Binding DataContext.MonthOptions, RelativeSource={RelativeSource AncestorType=Window}}"
+                          DisplayMemberPath="Name"
+                          SelectedValuePath="Value"
+                          SelectedValue="{Binding Input.EndMonth}"
+                          Width="100"/>
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Input.EndOption}" Value="EndDate">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                    </StackPanel>
+                </Grid>
+
+                <Button Content="Lägg till"
+                Margin="0,0,0,0"
+                Width="200"
+                HorizontalAlignment="Left"
+                Command="{Binding DataContext.AddTransactionCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                CommandParameter="{Binding}"/>
+
+                <!-- Transactions DataGrid för kategorin -->
+                <DataGrid ItemsSource="{Binding Transactions}"
+                          AutoGenerateColumns="False"
+                          Margin="0,8,0,0"
+                          HorizontalScrollBarVisibility="Disabled"
+                          CanUserResizeColumns="True"
+                          MinColumnWidth="40"
+                          IsReadOnly="True"
+                          HorizontalAlignment="Left"
+                          Visibility="{Binding Transactions.Count, Converter={StaticResource IntToVisibilityConverter}}">
+
+                    <DataGrid.Resources>
+                        <Style x:Key="CellTextStyle" TargetType="TextBlock">
+                            <Setter Property="TextWrapping" Value="NoWrap"/>
+                            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                            <Setter Property="VerticalAlignment" Value="Center"/>
+                            <Setter Property="Margin" Value="0"/>
+                            <Setter Property="Padding" Value="2,2,2,2"/>
+                        </Style>
+                    </DataGrid.Resources>
+
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Beskrivning"
+                                            Binding="{Binding Description}"
+                                            Width="Auto"
+                                            ElementStyle="{StaticResource CellTextStyle}" />
+
+                        <DataGridTextColumn Header="Belopp"
+                                            Binding="{Binding Amount, StringFormat={}{0:C}}"
+                                            Width="Auto"
+                                            ElementStyle="{StaticResource CellTextStyle}" />
+
+                        <DataGridTextColumn Header="Intervall"
+                                            Binding="{Binding Recurrence, Converter={StaticResource EnumToSwedishConverter}}"
+                                            Width="Auto"
+                                            ElementStyle="{StaticResource CellTextStyle}" />
+
+                        <DataGridTextColumn Header="Datum"
+                                            Binding="{Binding DateFormatted}"
+                                            Width="Auto"
+                                            ElementStyle="{StaticResource CellTextStyle}" />
+
+                        <DataGridTextColumn Header="Slutdatum"
+                                            Binding="{Binding EndDateFormatted}"
+                                            Width="Auto"
+                                            ElementStyle="{StaticResource CellTextStyle}" />
+
+                        <DataGridTemplateColumn Header="Åtgärd" Width="Auto">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Button Content="Radera"
+                                            Command="{Binding DataContext.DeleteTransactionCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding}"
+                                            Padding="6,2" MinWidth="60"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <!-- Error-meddelande för berörd kategori-->
+                <TextBlock Text="{Binding ErrorMessage}"
+                   Foreground="Red"
+                   Margin="0,6,0,0"/>
+            </StackPanel>
+        </DataTemplate>
+    </Window.Resources>
+
+    <!-- Layout: vänster panel = inkomster/utgifter, höger panel = summering -->
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="3*"/>
+            <ColumnDefinition Width="2*"/>
+        </Grid.ColumnDefinitions>
+
+        <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="10" MinWidth="420" HorizontalAlignment="Stretch">
+                
+                <!-- Användarval -->
+                <StackPanel Margin="0,0,0,12" Orientation="Vertical">
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="Välj användare:" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <ComboBox ItemsSource="{Binding Users}"
+                              SelectedItem="{Binding SelectedUser}"
+                              DisplayMemberPath="Name"
+                              Width="150"
+                              HorizontalAlignment="Left"/>
+
+                    <TextBox Width="160"
+                             Margin="12,0,8,0"
+                             VerticalAlignment="Center"
+                             Text="{Binding NewUserName, UpdateSourceTrigger=PropertyChanged}"
+                             ToolTip="Nytt användarnamn"/>
+                    <Button Content="Skapa användare"
+                            Command="{Binding AddUserCommand}"
+                            VerticalAlignment="Center"/>
+                  </StackPanel>
+
+                  <!-- Global error area (app-level messages) -->
+                  <TextBlock Text="{Binding ErrorMessage}"
+                             Foreground="Red"
+                             Margin="0,6,0,0"/>
+                </StackPanel>
+
+                <!-- Inkomster sektion -->
+                <Border BorderBrush="LightGray" BorderThickness="1" Padding="8" Margin="0,0,0,12" CornerRadius="4" Background="#FFF9FFF9">
+                    <StackPanel>
+                        <TextBlock Text="Inkomster" FontWeight="Bold" FontSize="14" Margin="0,0,0,8"/>
+                        <!-- Ensure each item stretches to available width -->
+                        <ItemsControl ItemsSource="{Binding IncomeCategoryInputs}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemContainerStyle>
+                                <Style TargetType="ContentPresenter">
+                                    <Setter Property="Margin" Value="0,0,0,12"/>
+                                    <Setter Property="HorizontalAlignment" Value="Stretch"/>
+                                </Style>
+                            </ItemsControl.ItemContainerStyle>
+                        </ItemsControl>
+
+                        <Separator Margin="0,6,0,8"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Utgifter sektion -->
+                <Border BorderBrush="LightGray" BorderThickness="1" Padding="8" Margin="0,0,0,12" CornerRadius="4" Background="#FFFFF9F9">
+                    <StackPanel>
+                        <TextBlock Text="Utgifter" FontWeight="Bold" FontSize="14" Margin="0,0,0,8"/>
+                        <ItemsControl ItemsSource="{Binding ExpenseCategoryInputs}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemContainerStyle>
+                                <Style TargetType="ContentPresenter">
+                                    <Setter Property="Margin" Value="0,0,0,12"/>
+                                </Style>
+                            </ItemsControl.ItemContainerStyle>
+                        </ItemsControl>
+
+                        <Separator Margin="0,6,0,8"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Höger panel: Summering -->
+        <Grid Grid.Column="1" Margin="10">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <StackPanel Orientation="Horizontal" Grid.Row="0">
+                <ComboBox ItemsSource="{Binding Years}" SelectedItem="{Binding SelectedYear}" Width="80"/>
+                <ComboBox ItemsSource="{Binding Months}" SelectedItem="{Binding SelectedMonth}" Width="120" Margin="8,0,0,0"/>
+                <Button Content="Visa" Command="{Binding LoadSummaryCommand}" Margin="8,0,0,0"/>
+            </StackPanel>
+
+            <!-- Inkomster -->
+            <Border Grid.Row="1" BorderBrush="LightGray" BorderThickness="1" Padding="8" Margin="0,10,0,0" CornerRadius="4" Background="#FFF9FFF9">
+                <StackPanel>
+                    <TextBlock Text="Inkomster" FontWeight="Bold" FontSize="14" Margin="0,0,0,6"/>
+                    <ItemsControl ItemsSource="{Binding IncomeCategorySummaries}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,2">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="120" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding CategoryName}" Grid.Column="0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding SignedAmountFormatted}" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="DarkGreen" FontWeight="SemiBold"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <Separator Margin="0,8,0,6"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <TextBlock Text="Total inkomst: " FontWeight="Bold" Margin="0,0,8,0"/>
+                        <TextBlock Text="{Binding TotalIncomeFormatted}" FontWeight="Bold" Foreground="DarkGreen"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Utgifter -->
+            <Border Grid.Row="2" BorderBrush="LightGray" BorderThickness="1" Padding="8" Margin="0,10,0,0" CornerRadius="4" Background="#FFFFF9F9">
+                <StackPanel>
+                    <TextBlock Text="Utgifter" FontWeight="Bold" FontSize="14" Margin="0,0,0,6"/>
+                    <ItemsControl ItemsSource="{Binding ExpenseCategorySummaries}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,2">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="120" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding CategoryName}" Grid.Column="0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding SignedAmountFormatted}" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="Crimson" FontWeight="SemiBold"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <Separator Margin="0,8,0,6"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <TextBlock Text="Total kostnader: " FontWeight="Bold" Margin="0,0,8,0"/>
+                        <TextBlock Text="{Binding TotalExpensesFormatted}" FontWeight="Bold" Foreground="Crimson"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Balans -->
+            <StackPanel Grid.Row="4" HorizontalAlignment="Stretch" Margin="0,12,0,0">
+                <TextBlock Text="Balans:" FontWeight="Bold" FontSize="16" HorizontalAlignment="Right"/>
+                <TextBlock Text="{Binding BalanceFormatted}" FontWeight="Bold" FontSize="22" HorizontalAlignment="Right" Foreground="Black"/>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>
+
